@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with email, gamified score, course achievements, and progress.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The Firebase Authentication unique user ID"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "score": {
+          "type": "number",
+          "description": "Total XP score earned by the user"
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "Array of strings representing completed lesson IDs"
+        },
+        "completedExercises": {
+          "type": "array",
+          "description": "Array of strings representing completed translator exercises"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of user document creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of user document last update"
+        }
+      },
+      "required": ["uid", "email", "score"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Protected user documents storing progress and scores"
+    }
+  }
+}

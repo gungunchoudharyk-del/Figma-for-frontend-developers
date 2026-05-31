@@ -1,0 +1,6 @@
+{
+  "name": "Figma for Frontend Developers",
+  "description": "An interactive learning playground and Figma Dev Mode inspector simulation that teaches frontend developers how to master Figma specs, layout measurements, auto-layout translation, and asset exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

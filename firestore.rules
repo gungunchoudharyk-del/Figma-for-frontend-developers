@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Reusable primitive auth helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    // Check validation schema for UserProfile
+    function isValidUserProfile(data) {
+      return data.uid is string 
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email.size() <= 128
+        && data.score is number
+        && data.score >= 0
+        && (data.completedLessonIds is list || !data.keys().hasAny(['completedLessonIds']))
+        && (data.completedExercises is list || !data.keys().hasAny(['completedExercises']));
+    }
+
+    // UserProfile collection rules
+    match /users/{userId} {
+      // 1. Get access is restricted strictly to the profile owner (Isolated PII)
+      allow get: if isOwner(userId);
+      
+      // Prohibit collection-wide lists/queries to prevent scraping
+      allow list: if false;
+      
+      // 2. Profile creation validation
+      allow create: if isOwner(userId) 
+        && isEmailVerified()
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.uid == userId
+        && request.resource.data.score == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+        
+      // 3. Profile update validation with exact changed keys matching
+      allow update: if isOwner(userId)
+        && isEmailVerified()
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.uid == userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score', 'completedLessonIds', 'completedExercises', 'updatedAt']);
+        
+      // 4. Clients cannot delete profiles
+      allow delete: if false;
+    }
+  }
+}
